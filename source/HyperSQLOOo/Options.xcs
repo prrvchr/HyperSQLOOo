@@ -31,9 +31,24 @@
   oor:package="io.github.prrvchr"
   oor:name="HyperSQLOOo"
   xml:lang="en-US">
+  <templates>
+    <group oor:name="EditorSet">
+      <prop oor:name="PosSize" oor:type="oor:int-list"/>
+    </group>
+    <group oor:name="LogSet">
+      <prop oor:name="PosSize" oor:type="oor:int-list"/>
+    </group>
+  </templates>
   <component>
     <prop oor:name="ApiLevel" oor:type="xs:short"/>
-    <prop oor:name="CachedRowSet" oor:type="xs:short"/>
+    <prop oor:name="ResultSetType" oor:type="xs:short"/>
+    <prop oor:name="UseCachedRowSet" oor:type="xs:boolean"/>
     <prop oor:name="ShowSystemTable" oor:type="xs:boolean"/>
+    <group oor:name="Setup">
+      <prop oor:name="PosSize" oor:type="oor:int-list"/>
+      <prop oor:name="Update" oor:type="xs:short"/>
+    </group>
+    <set oor:name="Editors" oor:node-type="EditorSet"/>
+    <set oor:name="Logs" oor:node-type="LogSet"/>
   </component>
 </oor:component-schema>
