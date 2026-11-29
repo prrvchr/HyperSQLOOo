@@ -31,7 +31,7 @@ import unohelper
 
 from com.sun.star.awt import XContainerWindowEventHandler
 
-from com.sun.star.awt import XDialogEventHandler
+from com.sun.star.util import XCloseListener
 
 import traceback
 
@@ -42,55 +42,39 @@ class WindowHandler(unohelper.Base,
         self._manager = manager
 
     # XContainerWindowEventHandler
-    def callHandlerMethod(self, _dialog, event, method):
-        try:
-            handled = False
-            if method == 'SetLogger':
-                self._manager.setLogger(event.Source.getSelectedItem())
-                handled = True
-            elif method == 'EnableLogger':
-                self._manager.enableLogger(bool(event.Source.State))
-                handled = True
-            elif method == 'ConsoleHandler':
-                self._manager.toggleHandler(1)
-                handled = True
-            elif method == 'FileHandler':
-                self._manager.toggleHandler(2)
-                handled = True
-            elif method == 'ViewLog':
-                self._manager.viewLog()
-                handled = True
-            elif method == 'SetLevel':
-                self._manager.setLevel(event.Source.getSelectedItemPos())
-                handled = True
-            return handled
-        except Exception:
-            print("WindowHandler.callHandlerMethod() ERROR: %s" % traceback.format_exc())
-
-    def getSupportedMethodNames(self):
-        return ('SetLogger',
-                'EnableLogger',
-                'ConsoleHandler',
-                'FileHandler',
-                'ViewLog',
-                'SetLevel')
-
-
-class DialogHandler(unohelper.Base,
-                    XDialogEventHandler):
-    def __init__(self, manager):
-        self._manager = manager
-
-    # XDialogEventHandler
     def callHandlerMethod(self, _dialog, _event, method):
         try:
             handled = False
-            if method == 'LogInfo':
+            if method == 'LogInfos':
                 self._manager.logInfos()
+                handled = True
+            elif method == 'ClearLog':
+                self._manager.clearLog()
+                handled = True
+            elif method == 'CloseLog':
+                self._manager.closeLog()
                 handled = True
             return handled
         except Exception:
             print("DialogHandler.callHandlerMethod() ERROR: %s" % traceback.format_exc())
 
     def getSupportedMethodNames(self):
-        return ('LogInfo', )
+        return ('LogInfos',
+                'ClearLog',
+                'CloseLog')
+
+
+class CloseListener(unohelper.Base,
+                    XCloseListener):
+    def __init__(self, manager):
+        self._manager = manager
+
+    # XCloseListener
+    def queryClosing(self, event, ownership):
+        self._manager.queryClosing(event.Source, ownership)
+
+    def notifyClosing(self, event):
+        self._manager.notifyClosing(event.Source)
+
+    def disposing(self, event):
+        pass
