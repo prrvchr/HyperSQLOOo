@@ -42,12 +42,12 @@ from .logwrapper import LogWrapper
 
 from ..unotool.helper import executeDesktopDispatch
 from ..unotool.helper import getConfiguration
+from ..unotool.helper import getLastNamedParts
 from ..unotool.helper import getPathSubstitution
-from ..unotool.helper import getResourceLocation
 from ..unotool.helper import getStreamSequence
 
-from ..config.configuration import g_folderlog
 from ..config.configuration import g_roller
+from ..config.configuration import g_sep
 
 from ..configuration import g_basename
 from ..configuration import g_defaultlog
@@ -56,6 +56,17 @@ from ..configuration import g_identifier
 
 def getLogger(ctx, name=g_defaultlog, basename=g_basename, logger=None):
     return LogWrapper(ctx, name, basename, logger)
+
+
+def getLoggerName(url):
+    _path, filename = getLastNamedParts(url, g_sep)
+    name, _ext = getLastNamedParts(filename)
+    return name
+
+
+def getLoggerPath(ctx, url, name):
+    path = getPathSubstitution(ctx, url.replace('$(loggername)', name))
+    return getLastNamedParts(path, g_sep)
 
 
 def getAvailableLoggers(settings, identifier):
@@ -100,8 +111,8 @@ def getLoggerHandlerUrl(ctx, config, name):
 
 
 def getRollerHandlerUrl(ctx, name):
-    path = '%s/%s.log' % (g_folderlog, name)
-    return getResourceLocation(ctx, g_identifier, path)
+    url = f'$(userurl)/logs/{name}.log'
+    return getPathSubstitution(ctx, url)
 
 
 def getHandlerIndex(handler):

@@ -36,16 +36,14 @@ from com.sun.star.util import XChangesListener
 
 from .loghandler import BaseHandler
 
+from ..logger.helper import getLoggerName
+from ..logger.helper import getLoggerPath
+
 from ..unotool.helper import createService
 from ..unotool.helper import getConfiguration
-from ..unotool.helper import getLastNamedParts
-from ..unotool.helper import getResourceLocation
 from ..unotool.helper import getSimpleFile
 
-from ..config.configuration import g_folderlog
 from ..config.configuration import g_sep
-
-from ..configuration import g_identifier
 
 from threading import Lock
 
@@ -59,9 +57,8 @@ class RollerHandler(BaseHandler,
         self._ctx = ctx
         self._url = None
         self._maxsize = 0
-        self._config = None
-        self._initlevel = None
         self._lock = Lock()
+        self._config = None
         self._sf = getSimpleFile(ctx)
         self._out = createService(ctx, 'com.sun.star.io.TextOutputStream')
         self._out.setEncoding(self._encoding)
@@ -71,50 +68,41 @@ class RollerHandler(BaseHandler,
     # XInitialization
     def initialize(self, args):
         url = None
+        path = None
         level = None
         for arg in args:
-            print("RollerHandler.initialize() arg.Name: %s" % arg.Name)
             if arg.Name == 'FileURL':
+                path = arg.Value
+            if arg.Name == 'RollerURL':
                 url = arg.Value
-                print("RollerHandler.initialize() url: %s" % url)
             elif arg.Name == 'Encoding' and arg.Value:
                 self.Encoding = arg.Value
             elif arg.Name == 'Level' and arg.Value is not None:
                 level = arg.Value
-                print("RollerHandler.initialize() level: %s" % level)
             elif arg.Name == 'Formatter' and arg.Value is not None:
                 self.Formatter = arg.Value
             elif arg.Name == 'MaxSize' and arg.Value is not None:
                 self._maxsize = max(0, int(arg.Value)) * 1024 * 1024
-        if url:
-            path = getResourceLocation(self._ctx, g_identifier, g_folderlog)
-            self._url = url.replace('$(userurl)', path)
+        if path and url:
+            name = getLoggerName(path)
+            folder, filename = getLoggerPath(self._ctx, url, name)
+            self._url = folder + g_sep + filename
+
+            if not self._sf.exists(folder):
+                self._sf.createFolder(folder)
             self._initLog()
-            _path, filename = getLastNamedParts(url, g_sep)
-            name, _ext = getLastNamedParts(filename)
+
             node = f'/org.openoffice.Office.Logging/Settings/{name}/HandlerSettings'
             self._config = getConfiguration(self._ctx, node)
             self._config.addChangesListener(self)
-        self._initlevel = level
-        if level:
-            self._level = level
+            if level:
+                self._level = level
 
     # XLogHandler
     @BaseHandler.Encoding.setter  # noqa
     def Encoding(self, value):
         self._encoding = value
         self._out.setEncoding(value)
-
-    @BaseHandler.Level.setter  # noqa
-    def Level(self, value):
-        print("RollerHandler.Level() 1 value: %s" % value)
-        # FIXME: We must prevent LibreOffice from forcing us to use the logger's LogLevel.
-        if self._initlevel is not None:
-            print("RollerHandler.Level() 2 _initlevel: %s" % self._initlevel)
-            self._level = self._initlevel
-            self._initlevel = None
-        else:
-            self._level = value
 
     def publish(self, record):
         if self._url and self._level <= record.Level < OFF:
