@@ -65,7 +65,7 @@ class OptionManager():
 # OptionManager setter methods
     def saveSetting(self, changed, reboot=False):
         changed |= self._logmanager.saveSetting()
-        reboot |= self._model.saveSetting()
+        changed, reboot = self._model.saveSetting(changed, reboot)
         return changed, reboot
 
     def loadSetting(self):
