@@ -56,6 +56,7 @@ class RollerHandler(BaseHandler,
         super().__init__(ctx)
         self._ctx = ctx
         self._url = None
+        self._name = None
         self._maxsize = 0
         self._lock = Lock()
         self._config = None
@@ -71,32 +72,31 @@ class RollerHandler(BaseHandler,
         path = None
         level = None
         for arg in args:
-            if arg.Name == 'FileURL':
+            if arg.Name == 'FileURL' and arg.Value:
                 path = arg.Value
-            if arg.Name == 'RollerURL':
+            if arg.Name == 'RollerURL' and arg.Value:
                 url = arg.Value
             elif arg.Name == 'Encoding' and arg.Value:
                 self.Encoding = arg.Value
-            elif arg.Name == 'Level' and arg.Value is not None:
+            elif arg.Name == 'Level' and arg.Value:
                 level = arg.Value
             elif arg.Name == 'Formatter' and arg.Value is not None:
                 self.Formatter = arg.Value
             elif arg.Name == 'MaxSize' and arg.Value is not None:
                 self._maxsize = max(0, int(arg.Value)) * 1024 * 1024
-        if path and url:
+        if path:
             name = getLoggerName(path)
-            folder, filename = getLoggerPath(self._ctx, url, name)
-            self._url = folder + g_sep + filename
+            url = self._getUrl(url, name)
+            if url:
+                self._url = url
+                self._name = name
+                self._initLog()
 
-            if not self._sf.exists(folder):
-                self._sf.createFolder(folder)
-            self._initLog()
-
-            node = f'/org.openoffice.Office.Logging/Settings/{name}/HandlerSettings'
-            self._config = getConfiguration(self._ctx, node)
-            self._config.addChangesListener(self)
-            if level:
-                self._level = level
+                node = f'/org.openoffice.Office.Logging/Settings/{self._name}/HandlerSettings'
+                self._config = getConfiguration(self._ctx, node)
+                self._config.addChangesListener(self)
+                if level:
+                    self._level = level
 
     # XLogHandler
     @BaseHandler.Encoding.setter  # noqa
@@ -131,16 +131,33 @@ class RollerHandler(BaseHandler,
     # XChangesListener
     def changesOccurred(self, event):
         for change in event.Changes:
-            if change.Accessor == 'MaxSize':
+            accessor = change.Accessor
+            if accessor == 'RollerURL':
+                with self._lock:
+                    url = self._getUrl(change.Element, self._name)
+                    if url:
+                        if url == self._url and self._sf.exists(url):
+                            self._rotateLog()
+                            self._initLog()
+                        self._url = url
+            elif accessor == 'MaxSize':
                 with self._lock:
                     self._maxsize = max(0, int(change.Element)) * 1024 * 1024
-            elif change.Accessor == 'Level':
+            elif accessor == 'Level' and change.Element:
                 self._level = int(change.Element)
 
     def disposing(self, _event):
         self._config = None
 
     # Private methods
+    def _getUrl(self, url, name):
+        if url and name:
+            folder, filename = getLoggerPath(self._ctx, url, name)
+            if not self._sf.exists(folder):
+                self._sf.createFolder(folder)
+            url = folder + g_sep + filename
+        return url
+
     def _initLog(self):
         if self._url and not self._sf.exists(self._url):
             self._publishMessage(self._formatter.getHead())

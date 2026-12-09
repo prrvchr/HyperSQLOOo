@@ -33,13 +33,13 @@ from ..setup.setupcheck import Check
 
 from ..dbinit import getDataSourceUrl
 
-from ..dbtool import getSqlException as getException
+from ..dbtool.helper import getSqlException as getException
 
 from ..logger.helper import getLogger
 
 from ..helper import getExtensions
 
-from ..dbconfig import g_dotcode
+from ..dbtool.configuration import g_dotcode
 
 from ..jdbcdriver.configuration import g_java
 from ..jdbcdriver.configuration import g_script

@@ -95,34 +95,16 @@ def getDefaultHandlerUrl(ctx, config, name):
 
 def getHandlerUrl(ctx, config, handler, name):
     if handler == 'com.sun.star.logging.FileHandler':
-        return getLoggerHandlerUrl(ctx, config, name), handler
+        return _getFileHandlerUrl(ctx, config, name), handler
     if handler == g_roller:
-        return getRollerHandlerUrl(ctx, name), handler
+        return _getRollerHandlerUrl(ctx, config, name), handler
     return _getConsoleHandlerUrl()
-
-
-def getLoggerHandlerUrl(ctx, config, name):
-    url = '$(userurl)/$(loggername).log'
-    handler = config.getByName('HandlerSettings')
-    if handler.hasByName('FileURL'):
-        url = handler.getByName('FileURL')
-    url = url.replace('$(loggername)', name)
-    return getPathSubstitution(ctx, url)
-
-
-def getRollerHandlerUrl(ctx, name):
-    url = f'$(userurl)/logs/{name}.log'
-    return getPathSubstitution(ctx, url)
 
 
 def getHandlerIndex(handler):
     if handler in getLogHandlers():
         return getLogHandlers().index(handler)
     return 0
-
-
-def isRollerHandler(handler):
-    return handler == g_roller
 
 
 def getIndexLevel(index):
@@ -158,5 +140,23 @@ def _getLogLevels():
             ALL)
 
 
+def _getFileHandlerUrl(ctx, config, name):
+    url = '$(userurl)/$(loggername).log'
+    return _getLoggerHandlerUrl(ctx, config, url, 'FileURL', name)
+
+
+def _getRollerHandlerUrl(ctx, config, name):
+    url = '$(userurl)/logs/$(loggername).log'
+    return _getLoggerHandlerUrl(ctx, config, url, 'RollerURL', name)
+
+
 def _getConsoleHandlerUrl():
     return None, 'com.sun.star.logging.ConsoleHandler'
+
+
+def _getLoggerHandlerUrl(ctx, config, url, setting, name):
+    handler = config.getByName('HandlerSettings')
+    if handler.hasByName(setting):
+        url = handler.getByName(setting)
+    url = url.replace('$(loggername)', name)
+    return getPathSubstitution(ctx, url)

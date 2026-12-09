@@ -27,27 +27,43 @@
 ╚════════════════════════════════════════════════════════════════════════════════════╝
 """
 
-import unohelper
-
-from com.sun.star.beans import XPropertyContainer
-
-from ..unotool import getProperty
+from threading import Lock
 
 
-class PropertyContainer(unohelper.Base,
-                        XPropertyContainer):
-    def __init__(self):
-        self._propertySetInfo = {}
+class Users:
+    _users = {}
+    _lock = Lock()
 
-    # XPropertyContainer
-    def addProperty(self, name, attributes, default):
-        print("PropertyContainer.addProperty() *********************************************")
-        prop = getProperty(name, default.type, attributes)
-        self._propertySetInfo.update({name: prop})
-        setattr(self, name, default.value)
+    def hasUser(self, name):
+        with Users._lock:
+            return name in Users._users
 
-    def removeProperty(self, name):
-        print("PropertyContainer.removeProperty() ******************************************")
-        self._propertySetInfo.pop(name, None)
-        if hasattr(self, name):
-            delattr(self, name)
+    def getUser(self, name):
+        with Users._lock:
+            return Users._users.get(name)
+
+    def addUser(self, user):
+        with Users._lock:
+            Users._users[user.Name] = user
+            return user
+
+    def removeUser(self, name):
+        with Users._lock:
+            user = Users._users.pop(name, None)
+        if user is not None:
+            user.dispose()
+
+    def getUsers(self):
+        with Users._lock:
+            return list(Users._users.values())
+
+    def __len__(self):
+        with Users._lock:
+            return len(Users._users)
+
+    def dispose(self):
+        with Users._lock:
+            users = list(Users._users.values())
+            Users._users.clear()
+        for user in users:
+            user.dispose()

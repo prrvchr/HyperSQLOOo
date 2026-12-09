@@ -36,12 +36,12 @@ from com.sun.star.ucb.ConnectionMode import ONLINE
 
 from com.sun.star.ucb import IllegalIdentifierException
 
-from ..unotool import getConnectionMode
-from ..unotool import getConfiguration
-from ..unotool import getResourceLocation
-from ..unotool import getSimpleFile
+from ..unotool.helper import getConnectionMode
+from ..unotool.helper import getConfiguration
+from ..unotool.helper import getResourceLocation
+from ..unotool.helper import getSimpleFile
 
-from ..dbtool import currentDateTimeInTZ
+from ..dbtool.helper import currentDateTimeInTZ
 
 from ..configuration import g_identifier
 from ..configuration import g_scheme
@@ -59,7 +59,7 @@ class Provider():
         self._url = getResourceLocation(ctx, g_identifier, g_scheme)
         self._folders = []
         self._config = getConfiguration(ctx, g_identifier, False)
-        self._logger.logprb(INFO, 'Provider', '__init__', 551)
+        self._logger.logprb(INFO, 'Provider', '__init__', 100101)
 
     @property
     def Scheme(self):

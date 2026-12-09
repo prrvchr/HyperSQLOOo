@@ -27,8 +27,8 @@
 ╚════════════════════════════════════════════════════════════════════════════════════╝
 """
 
-from ...unotool import createService
-from ...unotool import getStringResource
+from ...unotool.helper import createService
+from ...unotool.helper import getStringResource
 
 from ...dbinit import getDataSourceUrl
 
@@ -82,7 +82,7 @@ class OptionModel():
             pass
 
 # OptionModel getter methods
-    def setViewData(self, timeout, view):
+    def saveSetting(self, timeout, view):
         if timeout != self._timeout:
             self._timeout = timeout
         if view != self._view:
