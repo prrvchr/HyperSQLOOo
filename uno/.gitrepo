@@ -6,7 +6,7 @@
 [subrepo]
 	remote = https://github.com/prrvchr/uno.git
 	branch = main
-	commit = 7602f7b775e084be364d4519dc6e93d9b178add8
-	parent = 738c1cee297be2ba8bf8714a4cf4cf9844c78c98
+	commit = 1b81272dc74154892a8b9cbf67a9bae0eea6c406
+	parent = a8744f8b1df290622e6ba1350abb22d0c0987b0c
 	method = merge
 	cmdver = 0.4.9
