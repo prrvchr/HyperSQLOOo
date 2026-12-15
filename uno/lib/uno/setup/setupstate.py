@@ -69,6 +69,10 @@ class SetupState:
         return self.pcode == 0
 
     @property
+    def fallback(self) -> bool:
+        return State.fallback
+
+    @property
     def restart(self) -> bool:
         return State.restart
 
@@ -88,12 +92,29 @@ class SetupState:
             return 1 + self.jcode
         if not self.database:
             return 8
+        if self.fallback and not self.restart:
+            return State.FALLBACK
         if not self.python:
-            return 8 + self.pcode
+            return 9 + self.pcode
         if self.restart:
-            return 13
-        return 0
+            return State.RESTART
+        return State.OK
+
+    def getMessageUrl(self, ctx, code: Optional[int] = None):
+        resolver = self._getResolver(ctx)
+        msg = self._resolveString(resolver, 10101, code).format(extension=g_extension)
+        url = self._resolveString(resolver, 20101, code).format(extension=g_extension)
+        return msg, url
 
     def getMessage(self, ctx, code: Optional[int] = None) -> str:
-        resolver = getStringResource(ctx, g_identifier, g_resource, 'SetupState')
-        return resolver.resolveString(self.code if code is None else code).format(extension=g_extension)
+        return self._resolveString(self._getResolver(ctx), 10101, code).format(extension=g_extension)
+
+    def getUrl(self, ctx, code: Optional[int] = None) -> str:
+        return self._resolveString(self._getResolver(ctx), 20101, code).format(extension=g_extension)
+
+    def _getResolver(self, ctx):
+        return getStringResource(ctx, g_identifier, g_resource, 'SetupState')
+
+    def _resolveString(self, resolver, base, code):
+        resource = base + self.code if code is None else base + code
+        return resolver.resolveString(resource)

@@ -56,7 +56,10 @@ class SetupManager():
         self._job = job
         self._dispatch = dispatch
         self._cancel = Cancel()
-        self._state = SetupState(state=False)
+        self._state = SetupState(database=database is None,
+                                 jcode=6 if java else 0,
+                                 pcode=2 if python else 0,
+                                 extension=not bool(extensions))
         self._running = True
         self._step = 0
         self._steps = None
@@ -152,10 +155,12 @@ class SetupManager():
     def _dispose(self):
         self._view.enableButtons(False)
         self._model.savePosSize(self._view.getWindowPosSize())
+        if self._dispatch and self._state:
+            state = self._state.toTuple()
+            notifyDispatch(self._job, self._dispatch, result=state)
         if self._job:
             self._job.removeManager()
-        if self._dispatch and self._state:
-            notifyDispatch(self._job, self._dispatch, result=self._state.toTuple())
+            self._job.notifyObservers(self._state)
 
     def notifyCheck(self, success, error):
         self._running = False
@@ -179,7 +184,7 @@ class SetupManager():
 
     def _checkDataBase(self):
         self._running = True
-        self._model.setCheckDataBase(self.notifyCheck)
+        self._model.setCheckDataBase(self.notifyCheck, self._state)
         self._setHeader()
         self._model.startCheck(self._cancel, self._view.getIndicator())
 
