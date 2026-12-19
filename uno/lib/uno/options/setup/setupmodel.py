@@ -30,6 +30,8 @@
 from ...unotool.helper import canUpdatePackages
 from ...unotool.helper import getStringResource
 
+from ...config.configuration import g_dialog
+
 from ...configuration import g_extension
 from ...configuration import g_identifier
 
@@ -38,16 +40,16 @@ class SetupModel():
     def __init__(self, ctx, config):
         self._config = config
         self._update = canUpdatePackages()
-        self._resolver = getStringResource(ctx, g_identifier, 'dialogs', 'SetupOption')
+        self._resolver = getStringResource(ctx, g_identifier, g_dialog, 'SetupOption')
         self._resources = {'Title': 'SetupOption.FixedLine1.Label'}
 
     @property
     def _setup(self):
-        return self._config.getByName('SetupUpdate')
+        return self._config.getByHierarchicalName('Setup/Update')
 
     @_setup.setter
     def _setup(self, setup):
-        self._config.replaceByName('SetupUpdate', setup)
+        self._config.getByName('Setup').replaceByName('Update', setup)
 
 # OptionsModel getter methods
     def getViewData(self):

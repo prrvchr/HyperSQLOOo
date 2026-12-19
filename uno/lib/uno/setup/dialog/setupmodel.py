@@ -29,6 +29,8 @@
 
 from com.sun.star.awt import Rectangle
 
+from ..setupstate import SetupState
+
 from ..task.conflict import Conflict
 from ..task.extension import Extension
 from ..task.java import Java
@@ -64,14 +66,19 @@ class SetupModel():
         self._url = None
         self._mode = mode
         self._reports = []
-        self._possize = 'SetupPosSize'
         self._config = getConfiguration(ctx, g_identifier, True)
         self._resolver = getStringResource(ctx, g_identifier, g_dialog, 'SetupWindow')
         self._resources = {'Title': 'SetupWindow.Title',
                            'Header': 'SetupWindow.Label1.Label.%s'}
 
+    def getDefaultState(self):
+        return SetupState(database=self._database is None,
+                          jcode=6 if self._java else 0,
+                          pcode=2 if self._python else 0,
+                          extension=not bool(self._extensions))
+
     def savePosSize(self, possize):
-        saveWindowPosSize(self._config, possize, self._possize)
+        saveWindowPosSize(self._config, possize, 'Setup')
 
     def getCancel(self):
         return self._cancel
@@ -139,7 +146,7 @@ class SetupModel():
         deregisterStartupJob(self._ctx, g_setup)
 
     def _getDialogPosition(self):
-        return Rectangle(*self._config.getByName(self._possize))
+        return Rectangle(*self._config.getByHierarchicalName('Setup/PosSize'))
 
 # SetupModel StringRessoure methods
     def _getTitle(self):
